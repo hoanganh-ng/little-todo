@@ -1,0 +1,40 @@
+
+- No UI needed, no addition storage needed
+-> Interact through Telegram bot, using pinned message to store task list (current & history)
+
+- text only
+- can add task
+- can retrieve list of tasks
+- can mark as done
+- can retrieve tasks history (added at, done at)
+
+# How to store tasks and its's state ([not done] & [done])
+
+Core solution is Telegram message ID
+-> store tasks into 2 lists: 1 for [not done], the other is [done] 
+-> 32 bits each task (message ID) 
+-> pack bits (lists of tasks) to []byte
+-> encode to string
+-> pin that string as a message to the chat
+
+- Add: /add a short description about the task
+-> Bot will receive the task
+-> get pinned message
+-> decode pinned message -> 2 lists
+-> send message "Todo added, your current todo is", then copy messages (if exists) from the [not  done] list to the user
+-> send new task message (with the processing symbol at the start) to the user -> receive the message ID
+-> add new message ID to [not done] list
+-> pack 2 lists
+-> update the pinned message
+
+- Done via: quote task message & /done
+-> Bot will receive the command
+-> get Reply message ID
+-> get pinned message
+-> decode pinned message -> 2 lists
+-> check if Reply message ID is in the [not done] list -> if not, notify
+-> if yes, update the message: change symbol to checked, move message ID to the [done] list
+-> pack 2 lists
+-> update the pinned message
+-> send message "Todo is done, your current todo is", then copy messages (if exists) from the [not  done] list to the user
+
