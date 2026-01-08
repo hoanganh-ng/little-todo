@@ -1,40 +1,37 @@
 
-- No UI needed, no addition storage needed
--> Interact through Telegram bot, using pinned message to store task list (current & history)
+- No UI required; no additional storage needed.
+	-> Interact through a Telegram bot, using a pinned message to store the task list (current & history).
 
-- text only
-- can add task
-- can retrieve list of tasks
-- can mark as done
-- can retrieve tasks history (added at, done at)
+- Text-only tasks.
+- Can add a task.
+- Can retrieve the current task list.
+- Can mark a task done.
+- Can retrieve task history (timestamps for added and completed).
 
-# How to store tasks and its's state ([not done] & [done])
+# How to store tasks and their state ([not done] & [done])
 
-Core solution is Telegram message ID
--> store tasks into 2 lists: 1 for [not done], the other is [done] 
--> 32 bits each task (message ID) 
--> pack bits (lists of tasks) to []byte
--> encode to string
--> pin that string as a message to the chat
+Core idea: use Telegram message IDs as the canonical identifiers for tasks.
 
-- Add: /add a short description about the task
--> Bot will receive the task
--> get pinned message
--> decode pinned message -> 2 lists
--> send message "Todo added, your current todo is", then copy messages (if exists) from the [not  done] list to the user
--> send new task message (with the processing symbol at the start) to the user -> receive the message ID
--> add new message ID to [not done] list
--> pack 2 lists
--> update the pinned message
+Approach:
+-> Store tasks as two lists of message IDs: one for [not done], one for [done].
+-> Represent each task ID as a 32-bit integer.
+-> Pack the lists compactly into a byte array, then encode as a string for storage.
+-> Pin that encoded string as a message in the chat (the bot will manage this pinned status message).
 
-- Done via: quote task message & /done
--> Bot will receive the command
--> get Reply message ID
--> get pinned message
--> decode pinned message -> 2 lists
--> check if Reply message ID is in the [not done] list -> if not, notify
--> if yes, update the message: change symbol to checked, move message ID to the [done] list
--> pack 2 lists
--> update the pinned message
--> send message "Todo is done, your current todo is", then copy messages (if exists) from the [not  done] list to the user
+Workflow (add):
+-> User sends `/add <short description>`.
+-> Bot receives the command and retrieves the pinned message.
+-> Bot decodes the pinned message to obtain the two lists.
+-> Bot posts a new task message in the chat (optionally with a processing symbol) and receives the new message ID.
+-> Bot adds the message ID to the [not done] list, repacks and re-encodes the lists, and updates the pinned message.
+-> Bot can reply with "Todo added — your current todo is:" and (optionally) include the current not-done tasks.
+
+Workflow (complete):
+-> User replies to a task message and sends `/done`.
+-> Bot receives the command, reads the replied-to message ID, and retrieves the pinned message.
+-> Bot decodes the pinned message to obtain the two lists.
+-> If the replied-to message ID is not in the [not done] list, the bot notifies the user.
+-> If it is in [not done], the bot updates the task message (e.g., mark it checked), moves the ID to the [done] list, repacks and updates the pinned message.
+-> Bot can reply with "Todo is done — your current todo is:" and (optionally) include the remaining not-done tasks.
+
 
